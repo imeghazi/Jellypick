@@ -1,0 +1,142 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// --- 1. Tables NextAuth (Nécessaires pour l'authentification) ---
+
+model Account {
+  id                String  @id @default(uuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// --- 2. Tes Tables Métier ---
+
+model User {
+  id            String    @id @default(uuid())
+  username      String    @unique
+  password      String    // Hashé avec Argon2
+  name          String?
+  isAdmin       Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  
+  // Relations NextAuth
+  accounts      Account[]
+  sessions      Session[]
+
+  // Relations Métier
+  proposals     MovieProposal[]
+  vetos         Veto[]
+  votes         Vote[]    // <-- Relation ajoutée pour le système de vote
+
+  // Les soirées auxquelles l'user est invité
+  parties       Party[]   @relation("PartyParticipants")
+  createdParties Party[] @relation("PartyCreator") 
+}
+
+model Party {
+  id          String    @id @default(uuid())
+  name        String?   
+  startDate   DateTime  @default(now())
+  endDate     DateTime?
+  
+  status      String    @default("OPEN") // "OPEN", "VETOING", "VOTING", "CLOSED"
+  
+  proposals   MovieProposal[]
+  vetos       Veto[]
+
+  maxProposals Int       @default(2)
+  maxVetos     Int       @default(1)
+  
+  // Les participants invités
+  participants User[]   @relation("PartyParticipants")
+  
+  // Les votes de classement
+  rankings     Vote[]
+
+  creatorId   String?
+  creator     User?   @relation("PartyCreator", fields: [creatorId], references: [id])
+}
+
+model MovieProposal {
+  id          String   @id @default(uuid())
+  tmdbId      Int      
+  title       String
+  posterPath  String?  
+  createdAt   DateTime @default(now())
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  partyId     String
+  party       Party    @relation(fields: [partyId], references: [id])
+  
+  vetos       Veto[]
+  votes       Vote[]   // <-- Relation ajoutée (un film reçoit des votes)
+
+  @@unique([partyId, tmdbId]) 
+}
+
+model Vote {
+  id        String   @id @default(uuid())
+  rank      Int      // 1 = Premier choix, 2 = Deuxième, etc.
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  partyId   String
+  party     Party    @relation(fields: [partyId], references: [id])
+  
+  movieId   String
+  movie     MovieProposal @relation(fields: [movieId], references: [id])
+
+  // Un user ne vote qu'une fois pour un film donné dans une session donnée
+  @@unique([userId, partyId, movieId])
+}
+
+model Veto {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  movieId   String
+  movie     MovieProposal @relation(fields: [movieId], references: [id])
+
+  partyId   String
+  party     Party    @relation(fields: [partyId], references: [id])
+
+  // Un seul véto par personne par soirée
+  @@unique([userId, partyId])
+}

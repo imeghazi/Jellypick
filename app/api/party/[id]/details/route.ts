@@ -11,12 +11,12 @@ export async function GET(
         const party = await prisma.party.findUnique({
             where: { id },
             include: {
-                creator: { select: { username: true } },
-                participants: { select: { username: true } },
+                creator: { select: { username: true, name: true } },
+                participants: { select: { username: true, name: true } },
                 proposals: {
                     include: {
                         vetos: true,
-                        user: { select: { username: true } },
+                        user: { select: { username: true, name: true } },
                     },
                 },
                 rankings: true,
@@ -41,7 +41,10 @@ export async function GET(
                 id: movie.id,
                 title: movie.title,
                 posterPath: movie.posterPath,
-                submittedBy: movie.user.username,
+                submittedBy: {
+                    username: movie.user.username,
+                    name: movie.user.name
+                },
                 score: scores[movie.id],
             }))
             .sort((a, b) => b.score - a.score);
@@ -49,11 +52,17 @@ export async function GET(
         return NextResponse.json({
             startDate: party.startDate,
             endDate: party.endDate,
-            creator: party.creator?.username || "Inconnu",
-            participants: party.participants.map((p) => p.username),
+            creator: party.creator
+                ? { username: party.creator.username, name: party.creator.name }
+                : { username: "Inconnu", name: null },
+            participants: party.participants.map((p) => ({
+                username: p.username,
+                name: p.name
+            })),
             ranking,
         });
     } catch (error) {
+        console.error(error);
         return NextResponse.json({ error: "Erreur" }, { status: 500 });
     }
 }

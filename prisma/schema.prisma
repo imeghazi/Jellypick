@@ -48,6 +48,7 @@ model User {
   password      String   
   name          String?
   isAdmin       Boolean   @default(false)
+  canCreateUsers Boolean  @default(false)
   createdAt     DateTime  @default(now())
   
   // Relations NextAuth
@@ -99,7 +100,7 @@ model MovieProposal {
   user        User     @relation(fields: [userId], references: [id])
   
   partyId     String
-  party       Party    @relation(fields: [partyId], references: [id])
+  party       Party    @relation(fields: [partyId], references: [id], onDelete: Cascade)
   
   vetos       Veto[]
   votes       Vote[]  
@@ -115,7 +116,7 @@ model Vote {
   user      User     @relation(fields: [userId], references: [id])
   
   partyId   String
-  party     Party    @relation(fields: [partyId], references: [id])
+  party     Party    @relation(fields: [partyId], references: [id], onDelete: Cascade)
   
   movieId   String
   movie     MovieProposal @relation(fields: [movieId], references: [id])
@@ -134,7 +135,7 @@ model Veto {
   movie     MovieProposal @relation(fields: [movieId], references: [id])
 
   partyId   String
-  party     Party    @relation(fields: [partyId], references: [id])
+  party     Party    @relation(fields: [partyId], references: [id], onDelete: Cascade)
 
   @@unique([userId, partyId])
 }

@@ -11,8 +11,8 @@ export const authOptions: NextAuthOptions = {
     strategy: "jwt",
   },
   pages: {
-    signIn: '/',
-    error: '/',
+    signIn: '/', // Redirige vers la home si non connecté
+    error: '/',  // Redirige vers la home en cas d'erreur
   },
   providers: [
     CredentialsProvider({
@@ -22,29 +22,28 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        console.log("Tentative de connexion pour:", credentials?.username);
-
-        const parsed = z
-          .object({
-            username: z.string().min(3),
-            password: z.string().min(6),
-          })
-          .safeParse(credentials);
+        // 1. Validation des entrées avec Zod
+        const parsed = z.object({
+          username: z.string().min(3),
+          password: z.string().min(6),
+        }).safeParse(credentials);
 
         if (!parsed.success) {
           console.log("❌ Validation Zod échouée");
           return null;
         }
 
+        // 2. Recherche de l'utilisateur
         const user = await prisma.user.findUnique({
           where: { username: parsed.data.username },
         });
 
         if (!user) {
-          console.log("❌ Utilisateur introuvable en DB");
+          console.log("❌ Utilisateur introuvable");
           return null;
         }
 
+        // 3. Vérification du mot de passe
         try {
           const isValid = await argon2.verify(user.password, parsed.data.password);
           if (!isValid) {
@@ -58,25 +57,34 @@ export const authOptions: NextAuthOptions = {
 
         console.log("✅ Connexion réussie pour:", user.username);
 
+        // 4. Retourner l'utilisateur AVEC les permissions
         return {
           id: user.id,
           username: user.username,
           name: user.name,
-          // @ts-ignore - isAdmin n'est pas dans le type par défaut
+          // @ts-ignore
           isAdmin: user.isAdmin,
+          // @ts-ignore
+          canCreateUsers: user.canCreateUsers,
         };
       },
     }),
   ],
   callbacks: {
+    // 1. Au login : On passe les infos de l'utilisateur vers le Token JWT
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
         // @ts-ignore
         token.isAdmin = user.isAdmin;
+        // @ts-ignore
+        token.username = user.username;
+        // @ts-ignore
+        token.canCreateUsers = user.canCreateUsers;
       }
       return token;
     },
+    // 2. À chaque requête : On passe les infos du Token vers la Session (utilisée par useSession)
     async session({ session, token }) {
       if (token && session.user) {
         // @ts-ignore
@@ -85,13 +93,14 @@ export const authOptions: NextAuthOptions = {
         session.user.isAdmin = token.isAdmin;
         // @ts-ignore
         session.user.username = token.username;
-        // 
+        // @ts-ignore
+        session.user.canCreateUsers = token.canCreateUsers;
       }
       return session;
     },
   },
   secret: process.env.NEXTAUTH_SECRET,
-  debug: true,
+  debug: process.env.NODE_ENV === "development",
 };
 
 const handler = NextAuth(authOptions);

@@ -2,12 +2,19 @@
 import React, { useEffect, useState } from "react";
 import { Modal } from "./ui/Modal";
 import { Trophy, Calendar, User } from "lucide-react";
+import { formatDate } from "./../utils/format";
+
+// Interface pour gérer l'affichage utilisateur (Nom ou Pseudo)
+interface UserSummary {
+    username: string;
+    name: string | null;
+}
 
 interface RankingItem {
     id: string;
     title: string;
     posterPath: string | null;
-    submittedBy: string;
+    submittedBy: UserSummary; // Objet au lieu de string
     score: number;
     isVetoed: boolean;
 }
@@ -15,8 +22,8 @@ interface RankingItem {
 interface PartyDetails {
     startDate: string;
     endDate: string | null;
-    creator: string;
-    participants: string[];
+    creator: UserSummary; // Objet au lieu de string
+    participants: UserSummary[]; // Tableau d'objets
     ranking: RankingItem[];
 }
 
@@ -57,6 +64,12 @@ export default function PartyDetailsModal({
         (r) => r.score < maxScore || r.score === 0
     );
 
+    // Fonction helper locale pour l'affichage : Nom sinon Pseudo
+    const getDisplayName = (u: UserSummary) => {
+        if (!u) return "Inconnu";
+        return u.name || u.username;
+    };
+
     return (
         <Modal
             isOpen={true}
@@ -80,16 +93,14 @@ export default function PartyDetailsModal({
                                         Créateur
                                     </span>
                                     <span className="details-value">
-                                        <User size={14} /> {data.creator}
+                                        <User size={14} /> {getDisplayName(data.creator)}
                                     </span>
                                 </div>
                                 <div className="details-info-block">
                                     <span className="details-label">Date</span>
                                     <span className="details-value">
                                         <Calendar size={14} />{" "}
-                                        {new Date(
-                                            data.startDate
-                                        ).toLocaleDateString()}
+                                        {formatDate(new Date(data.startDate))}
                                     </span>
                                 </div>
                             </div>
@@ -101,10 +112,11 @@ export default function PartyDetailsModal({
                                 <div className="details-participants-list">
                                     {data.participants.map((p) => (
                                         <span
-                                            key={p}
+                                            key={p.username}
                                             className="participant-badge"
+                                            title={`@${p.username}`}
                                         >
-                                            {p}
+                                            {getDisplayName(p)}
                                         </span>
                                     ))}
                                 </div>
@@ -157,7 +169,7 @@ export default function PartyDetailsModal({
                                                 </h3>
                                                 <p className="result-winner-submitter">
                                                     Proposé par{" "}
-                                                    {winner.submittedBy}
+                                                    <strong>{getDisplayName(winner.submittedBy)}</strong>
                                                 </p>
                                                 <div className="result-winner-score">
                                                     <span className="result-score-val">
@@ -195,7 +207,7 @@ export default function PartyDetailsModal({
                                                         {movie.title}
                                                     </div>
                                                     <div className="result-std-user">
-                                                        {movie.submittedBy}
+                                                        {getDisplayName(movie.submittedBy)}
                                                     </div>
                                                 </div>
                                                 <div className="result-std-score">

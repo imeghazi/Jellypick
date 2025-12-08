@@ -42,7 +42,7 @@ export default function LoginModal({ onClose }: { onClose: () => void }) {
             <form onSubmit={handleSubmit} className="space-y-4">
                 <Input
                     id="username"
-                    label="Pseudo"
+                    label="Nom d'utilisateur"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required

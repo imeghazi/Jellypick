@@ -10,8 +10,6 @@ export async function GET() {
         if (!session?.user?.id) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
         // @ts-ignore
-        const isAdmin = session.user.isAdmin === true;
-        // @ts-ignore
         const userId = session.user.id;
 
         const parties = await prisma.party.findMany({
@@ -28,8 +26,8 @@ export async function GET() {
                         vetos: true,
                     },
                 },
-                creator: { select: { username: true } },
-                participants: { select: { username: true, name: true } },
+                creator: { select: { username: true, name: true } },
+                participants: { select: { id: true, username: true, name: true } },
                 vetos: { where: { userId } },
                 rankings: true,
             },
@@ -39,9 +37,25 @@ export async function GET() {
         const formattedParties = parties.map((party) => {
             const userProposals = party.proposals.filter((p) => p.userId === userId);
             const userVetoCount = party.vetos.length;
+            const totalParticipants = party.participants.length;
+
+            const finishedProposing = party.participants.filter(p =>
+                party.proposals.filter(prop => prop.userId === p.id).length >= party.maxProposals
+            ).length;
+
+            const allVetos = party.proposals.flatMap(m => m.vetos);
+            const finishedVetoing = party.participants.filter(p =>
+                allVetos.filter(v => v.userId === p.id).length >= party.maxVetos
+            ).length;
+
+            const validMoviesCount = party.proposals.filter(m => m.vetos.length === 0).length;
+            const finishedVoting = party.participants.filter(p => {
+                const userVoteCount = party.rankings.filter(r => r.userId === p.id).length;
+                return validMoviesCount > 0 && userVoteCount >= validMoviesCount;
+            }).length;
 
             let winners: any[] = [];
-            if (party.status === "CLOSED") {
+            if (party.status === "CLOSED" || party.status === "FINISHED") {
                 const validMovies = party.proposals.filter((m) => m.vetos.length === 0);
                 const N = validMovies.length;
                 const scores: Record<string, number> = {};
@@ -70,9 +84,20 @@ export async function GET() {
                 name: party.name,
                 status: party.status,
                 date: party.startDate,
-                creator: party.creator?.username || "Inconnu",
+                creator: party.creator ? {
+                    username: party.creator.username,
+                    name: party.creator.name
+                } : { username: "Inconnu", name: null },
                 creatorId: party.creatorId,
                 participants: party.participants.map((p) => p.username),
+
+                stats: {
+                    totalParticipants,
+                    finishedProposing,
+                    finishedVetoing,
+                    finishedVoting
+                },
+
                 maxProposals: party.maxProposals,
                 maxVetos: party.maxVetos,
                 userProposalCount: userProposals.length,
@@ -81,6 +106,7 @@ export async function GET() {
                 winners,
                 movies: party.proposals.map((prop) => {
                     let isVetoed = false;
+                    // Logique Veto pour le dashboard
                     if (party.status === "VETOING") isVetoed = prop.vetos.some((v) => v.userId === userId);
                     else if (party.status !== "OPEN") isVetoed = prop.vetos.length > 0;
 
@@ -88,7 +114,11 @@ export async function GET() {
                         id: prop.id,
                         title: prop.title,
                         posterPath: prop.posterPath,
-                        submittedBy: prop.user.name || prop.user.username,
+                        // CORRECTION ICI : Renvoie un objet UserDisplay
+                        submittedBy: {
+                            username: prop.user.username,
+                            name: prop.user.name
+                        },
                         submittedById: prop.userId,
                         isVetoed,
                         tmdbId: prop.tmdbId,

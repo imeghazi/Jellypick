@@ -73,7 +73,6 @@ export default function PartyDetailsModal({
                     </div>
                 ) : (
                     <div className="details-modal-layout">
-                        {/* BLOC INFOS */}
                         <div className="details-info-section">
                             <div className="details-info-grid">
                                 <div className="details-info-block">
@@ -114,7 +113,6 @@ export default function PartyDetailsModal({
 
                         <div className="details-separator" />
 
-                        {/* BLOC CLASSEMENT */}
                         <div>
                             <div className="details-section-header">
                                 <Trophy className="text-amber-500" size={20} />
@@ -129,7 +127,6 @@ export default function PartyDetailsModal({
                                 </p>
                             ) : (
                                 <div className="results-list">
-                                    {/* VAINQUEURS */}
                                     {winners.map((winner) => (
                                         <div
                                             key={winner.id}
@@ -172,7 +169,6 @@ export default function PartyDetailsModal({
                                         </div>
                                     ))}
 
-                                    {/* AUTRES */}
                                     {others.map((movie) => {
                                         const realRank =
                                             ranking.findIndex(

@@ -31,7 +31,7 @@ export async function POST(req: Request) {
                 maxProposals,
                 maxVetos,
                 // @ts-ignore
-                creatorId: session.user.id, // On lie la soirée à l'utilisateur connecté
+                creatorId: session.user.id,
                 participants: {
                     connect: allParticipants.map((id) => ({ id })),
                 },

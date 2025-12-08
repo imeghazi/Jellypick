@@ -11,8 +11,8 @@ export const authOptions: NextAuthOptions = {
     strategy: "jwt",
   },
   pages: {
-    signIn: '/', // Redirige vers la home si non connecté
-    error: '/',  // Redirige vers la home en cas d'erreur
+    signIn: '/',
+    error: '/',
   },
   providers: [
     CredentialsProvider({
@@ -90,8 +90,8 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
-  secret: process.env.NEXTAUTH_SECRET, // Attention au nom de la variable
-  debug: true, // Active les logs détaillés dans le terminal
+  secret: process.env.NEXTAUTH_SECRET,
+  debug: true,
 };
 
 const handler = NextAuth(authOptions);

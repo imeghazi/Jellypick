@@ -14,14 +14,10 @@ export default function Navbar() {
     return (
         <>
             <nav className="navbar">
-                <div className="container mx-auto px-4 lg:px-6 h-16 lg:h-20 flex items-center justify-between">
-                    <Link href="/" className="flex items-center gap-3 group">
+                <div className="navbar-container">
+                    <Link href="/" className="flex items-center gap-3 group outline-none focus:outline-none">
                         <div className="navbar-logo">
-                            <img 
-                                src="/favicon.ico" 
-                                alt="Logo" 
-                                className="w-12 h-12" 
-                            />
+                            <img src="/favicon.ico" alt="Logo" className="w-12 h-12" />
                         </div>
                         <div className="flex flex-col leading-none">
                             <span className="text-2xl font-bold tracking-tighter">
@@ -63,7 +59,7 @@ export default function Navbar() {
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => signOut({ callbackUrl: "/" })}
+                                    onClick={() => signOut({ callbackUrl: window.location.origin })}
                                     className="!text-red-500 hover:!bg-red-50 dark:!text-red-400 dark:hover:!bg-red-900/20"
                                 >
                                     Déconnexion
@@ -93,7 +89,7 @@ export default function Navbar() {
                                 </button>
                                 <div className="border-t border-slate-100 dark:border-slate-800 my-2" />
                                 <button
-                                    onClick={() => signOut({ callbackUrl: "/" })}
+                                    onClick={() => signOut({ callbackUrl: window.location.origin })}
                                     className="w-full text-left px-4 py-3 rounded-lg text-red-500 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
                                 >
                                     Déconnexion

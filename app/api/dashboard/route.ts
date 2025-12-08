@@ -14,7 +14,6 @@ export async function GET() {
         // @ts-ignore
         const userId = session.user.id;
 
-        // On affiche les soirées où je suis participant OU créateur (si jamais je me suis retiré des participants)
         const parties = await prisma.party.findMany({
             where: {
                 OR: [
@@ -41,7 +40,6 @@ export async function GET() {
             const userProposals = party.proposals.filter((p) => p.userId === userId);
             const userVetoCount = party.vetos.length;
 
-            // Calcul Vainqueur (si CLOSED)
             let winners: any[] = [];
             if (party.status === "CLOSED") {
                 const validMovies = party.proposals.filter((m) => m.vetos.length === 0);

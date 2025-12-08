@@ -25,7 +25,6 @@ export async function GET(
 
         if (!party) return NextResponse.json({ error: "404" }, { status: 404 });
 
-        // 1. Calcul des Résultats (Copie de l'ancienne logique)
         const validMovies = party.proposals.filter((m) => m.vetos.length === 0);
         const N = validMovies.length;
         const scores: Record<string, number> = {};
@@ -47,10 +46,9 @@ export async function GET(
             }))
             .sort((a, b) => b.score - a.score);
 
-        // 2. Renvoi des infos complètes
         return NextResponse.json({
             startDate: party.startDate,
-            endDate: party.endDate, // Assure-toi que ce champ existe dans ton schema (nullable)
+            endDate: party.endDate,
             creator: party.creator?.username || "Inconnu",
             participants: party.participants.map((p) => p.username),
             ranking,

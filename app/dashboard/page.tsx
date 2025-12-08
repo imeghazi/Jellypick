@@ -53,7 +53,6 @@ interface PartyData {
 
 interface UserSelect { id: string; username: string; }
 
-// Interface locale pour typer l'utilisateur de la session
 interface CustomUser {
     id: string;
     name?: string | null;
@@ -65,7 +64,6 @@ interface CustomUser {
 export default function Dashboard() {
   const { data: session, status } = useSession();
   
-  // CORRECTION : On type l'utilisateur ici pour éviter les erreurs TS partout
   const user = session?.user as CustomUser | undefined;
 
   const router = useRouter();
@@ -98,7 +96,6 @@ export default function Dashboard() {
     }
   }, [status, router]);
 
-  // --- LOGIQUE METIER ---
 
   const fetchParties = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -278,7 +275,6 @@ export default function Dashboard() {
 
   if (status === "loading" || loading) return <div className="users-loading"><div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full"/></div>;
   
-  // Utilisation de notre variable typée
   const isAdmin = user?.isAdmin === true;
   const currentUserId = user?.id;
 
@@ -313,7 +309,6 @@ export default function Dashboard() {
         ) : (
           <div className="dashboard-grid">
             {parties.map((party) => {
-              // VERIFICATION : EST-CE QUE JE SUIS LE CRÉATEUR (ou ADMIN) ?
               const isCreator = party.creatorId === currentUserId || isAdmin;
 
               return (
@@ -369,7 +364,6 @@ export default function Dashboard() {
 
                   <div className="party-content">
                     
-                    {/* CAS 1: OPEN (Ajout de films) */}
                     {party.status === "OPEN" && (
                       <>
                         <div className="party-actions-row">
@@ -393,7 +387,6 @@ export default function Dashboard() {
                                   {...movie} 
                                   subtitle={`Par ${movie.submittedBy}`} 
                                   onClick={() => openDetails(movie, party.id)}
-                                  // Action de suppression : Utilisation correcte de user.id
                                   onRemove={
                                       (user?.id === movie.submittedById || isAdmin)
                                       ? () => handleRemoveMovie(movie.id, movie.title)
@@ -407,7 +400,6 @@ export default function Dashboard() {
                       </>
                     )}
 
-                    {/* CAS 2: VETOING (Veto seul) */}
                     {party.status === "VETOING" && (
                       <>
                           <p className="party-subtitle mb-4 text-orange-600 dark:text-orange-400 font-medium">
@@ -431,7 +423,6 @@ export default function Dashboard() {
                       </>
                     )}
 
-                    {/* CAS 3: VOTING (Classement) */}
                     {party.status === "VOTING" && (
                       <VotingInterface 
                         partyId={party.id} 
@@ -440,7 +431,6 @@ export default function Dashboard() {
                       />
                     )}
 
-                    {/* CAS 4: CLOSED */}
                     {party.status === "CLOSED" && (
                       <div className="winner-section">
                           {party.winners && party.winners.length > 0 ? (
@@ -477,7 +467,6 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* MODALES */}
         {detailsParty && <PartyDetailsModal partyId={detailsParty.id} partyName={detailsParty.name} onClose={() => setDetailsParty(null)} />}
         
         {selectedMovie && (

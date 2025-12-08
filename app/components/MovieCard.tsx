@@ -52,7 +52,6 @@ export default function MovieCard({
         <div className={cardClass}>
             {rank && <div className="movie-card-rank-badge">#{rank}</div>}
 
-            {/* BOUTON SUPPRESSION */}
             {onRemove && (
                 <button
                     onClick={(e) => {
@@ -62,7 +61,7 @@ export default function MovieCard({
                     className="movie-card-remove-btn"
                     title="Supprimer ma proposition"
                 >
-                    <Trash2 size={16} /> {/* Ou 🗑️ si pas d'icone */}
+                    <Trash2 size={16} />
                 </button>
             )}
 

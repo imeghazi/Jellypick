@@ -9,7 +9,7 @@ interface Movie {
     id: string;
     title: string;
     posterPath: string | null;
-    tmdbId?: number; // Ajout pour le détail
+    tmdbId?: number;
 }
 
 interface VotingInterfaceProps {
@@ -77,7 +77,6 @@ export default function VotingInterface({
             return;
         }
 
-        // CORRECTION ICI : On oblige à tout classer
         if (availableMovies.length > 0) {
             showNotification(
                 `Il reste ${availableMovies.length} film(s) à classer !`,
@@ -110,7 +109,6 @@ export default function VotingInterface({
 
     return (
         <div className="voting-container">
-            {/* ZONE CLASSEMENT */}
             <div
                 className={`voting-ranking-section ${
                     isLocked ? "voting-disabled-zone" : ""
@@ -154,11 +152,9 @@ export default function VotingInterface({
                 )}
             </div>
 
-            {/* BOUTON ACTION */}
             <div className="py-2">
                 <Button
                     onClick={handleButtonClick}
-                    // CORRECTION : Désactivé si liste incomplète (sauf si déjà locké pour déverrouiller)
                     disabled={!isLocked && availableMovies.length > 0}
                     isLoading={submitting}
                     fullWidth
@@ -174,7 +170,6 @@ export default function VotingInterface({
                 </Button>
             </div>
 
-            {/* FILMS DISPONIBLES */}
             <div className={isLocked ? "voting-disabled-zone" : ""}>
                 <h4 className="voting-available-title">
                     {availableMovies.length > 0
@@ -198,7 +193,6 @@ export default function VotingInterface({
                 </div>
             </div>
 
-            {/* MODALE DE DÉTAILS */}
             {selectedMovie && (
                 <MovieDetailsModal
                     movie={selectedMovie}

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(
     request: Request,
-    { params }: { params: Promise<{ id: string }> } // Next.js 15 style
+    { params }: { params: Promise<{ id: string }> }
 ) {
     const { id } = await params;
 

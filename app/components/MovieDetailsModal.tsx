@@ -4,10 +4,9 @@ import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
 
 interface MovieDetailsModalProps {
-    // On accepte un objet flexible car il peut venir de la DB ou de la Recherche
     movie: {
         id: number | string;
-        tmdbId?: number; // <--- C'est la clé manquante
+        tmdbId?: number;
         title: string;
         poster_path?: string | null;
         posterPath?: string | null;
@@ -37,7 +36,6 @@ export default function MovieDetailsModal({
         overview: string;
     } | null>(null);
 
-    // LOGIQUE INTELLIGENTE : On prend le tmdbId s'il existe (cas Dashboard/Vote), sinon l'id (cas Recherche)
     const idToFetch = movie.tmdbId || movie.id;
     const poster = movie.poster_path || movie.posterPath;
 
@@ -53,7 +51,6 @@ export default function MovieDetailsModal({
             .catch((err) => console.error("Erreur détails:", err));
     }, [idToFetch]);
 
-    // Fallback synopsis : API > Props > Défaut
     const synopsis =
         details?.overview || movie.overview || "Aucun résumé disponible.";
 

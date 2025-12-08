@@ -17,11 +17,10 @@ interface SearchResult {
     release_date: string;
 }
 
-// 1. ON DÉPLACE TOUTE LA LOGIQUE DANS CE SOUS-COMPOSANT
 function SearchContent() {
     const { status } = useSession();
     const router = useRouter();
-    const searchParams = useSearchParams(); // C'est lui qui cause l'erreur s'il n'est pas dans Suspense
+    const searchParams = useSearchParams(); 
     const partyId = searchParams.get("partyId");
 
     const [query, setQuery] = useState("");
@@ -188,10 +187,8 @@ function SearchContent() {
     );
 }
 
-// 2. LE COMPOSANT PRINCIPAL ENVELOPPE LE CONTENU DANS SUSPENSE
 export default function SearchPage() {
     return (
-        // Le fallback s'affiche le temps que les paramètres d'URL soient chargés
         <Suspense
             fallback={
                 <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-black text-slate-500">

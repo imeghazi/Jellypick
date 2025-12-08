@@ -41,31 +41,29 @@ export const Modal = ({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="ui-modal-header">
-                    <div className="flex items-center justify-between">
-                        {title && <h2 className="ui-modal-title">{title}</h2>}
-                        {showCloseButton && (
-                            <button
-                                onClick={onClose}
-                                className="ui-modal-close-button"
-                                aria-label="Fermer"
+                    {title && <h2 className="ui-modal-title">{title}</h2>}
+                    {showCloseButton && (
+                        <button
+                            onClick={onClose}
+                            className="ui-modal-close-button"
+                            aria-label="Fermer"
+                        >
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
                             >
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="20"
-                                    height="20"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                >
-                                    <path d="M18 6 6 18" />
-                                    <path d="m6 6 12 12" />
-                                </svg>
-                            </button>
-                        )}
-                    </div>
+                                <path d="M18 6 6 18" />
+                                <path d="m6 6 12 12" />
+                            </svg>
+                        </button>
+                    )}
                 </div>
                 <div className="ui-modal-content">{children}</div>
             </div>

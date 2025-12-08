@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth"; // Changement v4
-import { authOptions } from "@/app/api/auth/[...nextauth]/route"; // Import des options
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
 import argon2 from "argon2";
 import { z } from "zod";
@@ -20,7 +20,7 @@ const createUserSchema = z.object({
 
 export async function POST(req: Request) {
     try {
-        const session = await getServerSession(authOptions); // Changement v4
+        const session = await getServerSession(authOptions);
         // @ts-ignore
         if (!session?.user?.isAdmin)
             return NextResponse.json({ error: "Interdit" }, { status: 403 });
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
                 username,
                 password: hashedPassword,
                 isAdmin: false,
-                name: name || username, // Fallback name
+                name: name || username,
             },
         });
 

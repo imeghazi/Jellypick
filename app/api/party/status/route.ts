@@ -20,7 +20,6 @@ export async function POST(req: Request) {
         const body = await req.json();
         const { partyId, status } = statusSchema.parse(body);
 
-        // 1. Récupérer la soirée pour vérifier le propriétaire
         const party = await prisma.party.findUnique({
             where: { id: partyId },
             select: { creatorId: true }
@@ -28,14 +27,13 @@ export async function POST(req: Request) {
 
         if (!party) return NextResponse.json({ error: "Introuvable" }, { status: 404 });
 
-        // 2. Vérifier si l'utilisateur est le créateur (ou un admin global)
         // @ts-ignore
         const isCreator = party.creatorId === session.user.id;
         // @ts-ignore
         const isAdmin = session.user.isAdmin === true;
 
         if (!isCreator && !isAdmin) {
-             return NextResponse.json({ error: "Seul le créateur peut modifier le statut" }, { status: 403 });
+            return NextResponse.json({ error: "Seul le créateur peut modifier le statut" }, { status: 403 });
         }
 
         await prisma.party.update({

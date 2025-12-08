@@ -35,14 +35,12 @@ export async function POST(req: Request) {
 
         const userVetos = await prisma.veto.findMany({ where: { partyId, userId } });
 
-        // CAS ANNULATION
         const existing = userVetos.find((v) => v.movieId === movieId);
         if (existing) {
             await prisma.veto.delete({ where: { id: existing.id } });
             return NextResponse.json({ success: true, message: "Retiré" });
         }
 
-        // CAS AJOUT
         if (userVetos.length >= maxVetos) {
             if (maxVetos === 1) {
                 await prisma.$transaction(async (tx) => {

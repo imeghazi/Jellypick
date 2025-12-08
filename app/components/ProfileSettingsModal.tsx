@@ -21,7 +21,6 @@ import {
 import { useNotification } from "./Notification";
 import AddUserModal from "./AddUserModal";
 
-// --- PROFIL ---
 const ProfileContent = ({ session, update, showNotification }: any) => {
     const [name, setName] = useState(session?.user?.name || "");
     const [password, setPassword] = useState("");
@@ -150,7 +149,6 @@ const ProfileContent = ({ session, update, showNotification }: any) => {
     );
 };
 
-// --- PREFERENCES ---
 const SettingsContent = () => {
     const { theme, setTheme } = useTheme();
     const themes = [
@@ -190,7 +188,6 @@ const SettingsContent = () => {
     );
 };
 
-// --- A PROPOS ---
 const AboutContent = () => {
     return (
         <div className="settings-section-container">
@@ -199,7 +196,6 @@ const AboutContent = () => {
                 <div className="about-hero-content">
                     <div className="flex justify-between items-start">
                         <div className="flex flex-col gap-1">
-                            {/* LOGO AJOUTÉ ICI */}
                             <div className="flex items-center gap-3 mb-2">
                                 <img src="/favicon.ico" alt="Logo" className="w-8 h-8 object-contain" />
                                 <h4 className="about-title">Jellypick</h4>
@@ -237,7 +233,6 @@ const AboutContent = () => {
     );
 };
 
-// --- USERS ---
 const UsersContent = () => {
     const [users, setUsers] = useState<
         { id: string; username: string; name: string; isAdmin: boolean }[]
@@ -323,7 +318,6 @@ const UsersContent = () => {
     );
 };
 
-// --- MAIN ---
 interface ProfileSettingsModalProps {
     onClose: () => void;
 }
@@ -338,14 +332,12 @@ export default function ProfileSettingsModal({
     const isAdmin = session?.user?.isAdmin === true;
     const [activeTab, setActiveTab] = useState("profile");
 
-    // Récupération email admin
     const adminEmail =
         process.env.NEXT_PUBLIC_ADMIN_EMAIL || "Pas d'email configuré";
 
     const tabs = [
         { id: "profile", label: "Mon Profil", icon: User },
         { id: "settings", label: "Préférences", icon: Settings },
-        // ORDRE MODIFIÉ : Users avant About
         ...(isAdmin
             ? [{ id: "users", label: "Utilisateurs", icon: Shield }]
             : []),

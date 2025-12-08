@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { Providers } from "./providers"; // Vérifie que ce fichier existe et exporte SessionProvider
+import { Providers } from "./providers";
 import { ThemeProvider } from "./providers/ThemeProvider";
 import "./globals.css";
 

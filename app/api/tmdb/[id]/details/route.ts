@@ -4,7 +4,6 @@ export async function GET(
     request: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    // 1. Await des params (Crucial Next.js 15)
     const { id } = await params;
     const apiKey = process.env.TMDB_API_KEY;
 

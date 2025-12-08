@@ -1,16 +1,7 @@
 import React from "react";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    // AJOUT DE "warning" et "info" ICI
-    variant?:
-        | "primary"
-        | "secondary"
-        | "danger"
-        | "warning"
-        | "info"
-        | "ghost"
-        | "outline"
-        | "gradient";
+    variant?: "primary" | "secondary" | "danger" | "warning" | "info" | "ghost" | "outline" | "gradient";
     size?: "sm" | "md" | "lg" | "xl";
     isLoading?: boolean;
     fullWidth?: boolean;
@@ -34,10 +25,8 @@ export const Button = ({
         `ui-button-${size}`,
         fullWidth ? "ui-button-full" : "",
         className,
-        "group relative overflow-hidden",
-    ]
-        .filter(Boolean)
-        .join(" ");
+        "group",
+    ].filter(Boolean).join(" ");
 
     return (
         <button className={classes} disabled={disabled || isLoading} {...props}>

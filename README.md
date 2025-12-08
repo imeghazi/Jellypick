@@ -1,4 +1,4 @@
-# JellyPick 🧊
+# JellyPick
 
 ## A web app where people can vote together to choose a movie to watch.
 

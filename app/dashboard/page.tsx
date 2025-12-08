@@ -292,11 +292,9 @@ export default function Dashboard() {
             <h1 className="dashboard-title">📅 Mes Soirées</h1>
             <p className="party-subtitle">Gérez vos sessions ciné</p>
           </div>
-          {isAdmin && (
             <Button onClick={openCreateModal} icon="➕" className="shadow-lg shadow-primary/20">
               Nouvelle Soirée
             </Button>
-          )}
         </div>
 
         {parties.length === 0 ? (
@@ -351,7 +349,6 @@ export default function Dashboard() {
                         </Button>
                       )}
                       
-                      {/* BOUTONS D'ACTION VISIBLES UNIQUEMENT POUR LE CRÉATEUR */}
                       {isCreator && (
                         <>
                           {party.status === "OPEN" && <Button variant="primary" size="sm" onClick={() => changeStatus(party.id, "VETOING")} icon="🚫">Phase Veto</Button>}

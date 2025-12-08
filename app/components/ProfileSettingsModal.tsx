@@ -202,8 +202,8 @@ const AboutContent = () => {
                             </div>
                             <h5 className="about-subtitle italic">Le film était presque parfait</h5>
                         </div>
-                        <span className="about-version-badge">
-                            0.1.0 (Beta)
+                            <span className="about-version-badge">
+                            v{process.env.NEXT_PUBLIC_APP_VERSION}
                         </span>
                     </div>
 

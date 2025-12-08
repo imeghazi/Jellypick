@@ -44,5 +44,3 @@ next-env.d.ts
 
 *.db
 docker-data/
-
-prisma/migrations/

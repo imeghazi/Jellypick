@@ -1,11 +1,6 @@
 # JellyPick 🧊
 
-## JellyPick is a lightweight web application powered by **Next.js**, **Prisma**, **NextAuth** and **SQLite**.
-
-## Features
-
-- Next.js 16 application
-- Prisma ORM with SQLite database
+## A web app where people can vote together to choose a movie to watch.
 
 ## Environment Variables
 

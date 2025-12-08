@@ -106,7 +106,6 @@ export async function GET() {
                 winners,
                 movies: party.proposals.map((prop) => {
                     let isVetoed = false;
-                    // Logique Veto pour le dashboard
                     if (party.status === "VETOING") isVetoed = prop.vetos.some((v) => v.userId === userId);
                     else if (party.status !== "OPEN") isVetoed = prop.vetos.length > 0;
 
@@ -114,7 +113,6 @@ export async function GET() {
                         id: prop.id,
                         title: prop.title,
                         posterPath: prop.posterPath,
-                        // CORRECTION ICI : Renvoie un objet UserDisplay
                         submittedBy: {
                             username: prop.user.username,
                             name: prop.user.name

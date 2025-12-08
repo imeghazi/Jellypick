@@ -4,7 +4,6 @@ import { Modal } from "./ui/Modal";
 import { Trophy, Calendar, User } from "lucide-react";
 import { formatDate } from "./../utils/format";
 
-// Interface pour gérer l'affichage utilisateur (Nom ou Pseudo)
 interface UserSummary {
     username: string;
     name: string | null;
@@ -14,7 +13,7 @@ interface RankingItem {
     id: string;
     title: string;
     posterPath: string | null;
-    submittedBy: UserSummary; // Objet au lieu de string
+    submittedBy: UserSummary;
     score: number;
     isVetoed: boolean;
 }
@@ -22,8 +21,8 @@ interface RankingItem {
 interface PartyDetails {
     startDate: string;
     endDate: string | null;
-    creator: UserSummary; // Objet au lieu de string
-    participants: UserSummary[]; // Tableau d'objets
+    creator: UserSummary;
+    participants: UserSummary[];
     ranking: RankingItem[];
 }
 
@@ -58,10 +57,10 @@ export default function PartyDetailsModal({
     const validResults = ranking.filter((r) => !r.isVetoed);
     const maxScore = validResults.length > 0 ? validResults[0].score : 0;
     const winners = validResults.filter(
-        (r) => r.score === maxScore && r.score > 0
+        (r) => r.score === maxScore && r.score > 0,
     );
     const others = validResults.filter(
-        (r) => r.score < maxScore || r.score === 0
+        (r) => r.score < maxScore || r.score === 0,
     );
 
     // Fonction helper locale pour l'affichage : Nom sinon Pseudo
@@ -93,7 +92,8 @@ export default function PartyDetailsModal({
                                         Créateur
                                     </span>
                                     <span className="details-value">
-                                        <User size={14} /> {getDisplayName(data.creator)}
+                                        <User size={14} />{" "}
+                                        {getDisplayName(data.creator)}
                                     </span>
                                 </div>
                                 <div className="details-info-block">
@@ -169,7 +169,11 @@ export default function PartyDetailsModal({
                                                 </h3>
                                                 <p className="result-winner-submitter">
                                                     Proposé par{" "}
-                                                    <strong>{getDisplayName(winner.submittedBy)}</strong>
+                                                    <strong>
+                                                        {getDisplayName(
+                                                            winner.submittedBy,
+                                                        )}
+                                                    </strong>
                                                 </p>
                                                 <div className="result-winner-score">
                                                     <span className="result-score-val">
@@ -184,7 +188,7 @@ export default function PartyDetailsModal({
                                     {others.map((movie) => {
                                         const realRank =
                                             ranking.findIndex(
-                                                (r) => r.id === movie.id
+                                                (r) => r.id === movie.id,
                                             ) + 1;
                                         return (
                                             <div
@@ -207,7 +211,9 @@ export default function PartyDetailsModal({
                                                         {movie.title}
                                                     </div>
                                                     <div className="result-std-user">
-                                                        {getDisplayName(movie.submittedBy)}
+                                                        {getDisplayName(
+                                                            movie.submittedBy,
+                                                        )}
                                                     </div>
                                                 </div>
                                                 <div className="result-std-score">

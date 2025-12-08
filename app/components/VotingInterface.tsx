@@ -132,8 +132,6 @@ export default function VotingInterface({
         );
         e.dataTransfer.effectAllowed = "move";
 
-        // ASTUCE: On force l'opacité de l'élément source pour qu'il reste visible derrière le ghost
-        // (Le ghost lui-même sera toujours semi-transparent à cause du navigateur)
         e.currentTarget.classList.add("opacity-100");
     };
 
@@ -269,7 +267,7 @@ export default function VotingInterface({
                 </div>
             </div>
 
-            {/* --- ZONE DE CLASSEMENT (DROP ZONE) --- */}
+            {/* --- ZONE DE CLASSEMENT  --- */}
             <div
                 className={`
                     w-full overflow-x-auto custom-scrollbar 
@@ -284,15 +282,13 @@ export default function VotingInterface({
                 onDragOver={(e) => {
                     if (isLocked) return;
                     e.preventDefault();
-                    // BUG FIX: Si la liste est vide, on cible l'index 0
                     if (rankedMovies.length === 0 && dropTargetIndex !== 0) {
                         setDropTargetIndex(0);
                     }
                 }}
                 onDrop={(e) => {
                     if (isLocked) return;
-                    // BUG FIX: On utilise l'index 0 si la cible est nulle (cas liste vide)
-                    // On accepte 0 comme valeur valide (0 || length ne marcherait pas car 0 est falsy)
+
                     const target =
                         dropTargetIndex !== null
                             ? dropTargetIndex

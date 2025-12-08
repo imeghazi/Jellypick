@@ -6,15 +6,14 @@ interface MovieCardProps {
     posterPath?: string | null;
     subtitle?: string;
     actionLabel?: string;
-    onAction?: () => void; // Bouton explicite
-    onClick?: () => void; // Action contextuelle (Clic sur l'image : Vote, Veto)
-    onInfo?: () => void; // Action "Voir Détails"
+    onAction?: () => void;
+    onClick?: () => void;
+    onInfo?: () => void;
     onRemove?: () => void;
     isActionDisabled?: boolean;
     isVetoed?: boolean;
     rank?: number;
     className?: string;
-    // Props pour le Drag & Drop
     draggable?: boolean;
     onDragStart?: (e: React.DragEvent) => void;
 }
@@ -38,7 +37,7 @@ export default function MovieCard({
     const cardClass = [
         "movie-card",
         "group",
-        "relative", // Important pour le positionnement
+        "relative",
         isVetoed && "movie-card-vetoed",
         className,
     ]
@@ -59,7 +58,6 @@ export default function MovieCard({
     return (
         <div
             className={cardClass}
-            // Configuration du Drag native HTML5
             draggable={draggable}
             onDragStart={onDragStart}
             style={{ cursor: draggable ? "grab" : "default" }}
@@ -85,7 +83,6 @@ export default function MovieCard({
                 </div>
             )}
 
-            {/* CONTENEUR IMAGE : Gère le clic Principal (Action/Veto/Add) */}
             <div
                 onClick={onClick}
                 className={`movie-card-image-container relative overflow-hidden ${
@@ -109,17 +106,12 @@ export default function MovieCard({
                     </div>
                 )}
 
-                {/* OVERLAY DÉTAILS : Gère uniquement la Modale */}
                 {onInfo && (
-                    <div
-                        // pointer-events-none est CRUCIAL : il permet de cliquer "à travers" le fond noir pour atteindre l'image en dessous
-                        className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none z-10"
-                    >
+                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none z-10">
                         <span
-                            // Le bouton lui-même réactive les événements pour être cliquable
                             className="text-white text-xs font-bold uppercase tracking-wide bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full cursor-pointer pointer-events-auto hover:bg-white/30 transition-colors border border-white/30"
                             onClick={(e) => {
-                                e.stopPropagation(); // Arrête la propagation pour ne pas déclencher le onClick de l'image
+                                e.stopPropagation();
                                 onInfo();
                             }}
                         >

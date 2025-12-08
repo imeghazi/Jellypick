@@ -15,7 +15,7 @@ import { Modal } from "../components/ui/Modal";
 import { Input } from "../components/ui/Input";
 import { Notification, useNotification } from "../components/Notification";
 import ConfirmationModal from "../components/ConfirmationModal";
-// AJOUT : Import de Trash2 pour le bouton supprimer
+
 import { Calendar, User, Users, CheckCircle2, Trash2 } from "lucide-react";
 import { formatDate } from "../utils/format";
 
@@ -177,7 +177,6 @@ export default function Dashboard() {
         }
     };
 
-    // AJOUT : Fonction de suppression de soirée
     const handleDeleteParty = (partyId: string, partyName: string) => {
         setConfirmationModal({
             isOpen: true,
@@ -602,7 +601,6 @@ export default function Dashboard() {
                                                 )}
                                             </div>
 
-                                            {/* AJOUT : Bouton Supprimer pour Admins */}
                                             {isAdmin && (
                                                 <Button
                                                     variant="ghost"

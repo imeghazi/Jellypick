@@ -8,7 +8,6 @@ export async function GET() {
     if (!session) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
     const users = await prisma.user.findMany({
-        // Ajout de canCreateUsers
         select: { id: true, username: true, name: true, isAdmin: true, canCreateUsers: true },
         orderBy: { username: "asc" },
     });

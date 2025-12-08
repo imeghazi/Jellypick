@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
-// Assurez-vous d'importer le composant Notification en plus du hook
+
 import { useNotification, Notification } from "./Notification";
 import { useSession } from "next-auth/react";
 
@@ -23,7 +23,6 @@ export default function AddUserModal({ onClose }: { onClose: () => void }) {
     } | null>(null);
     const [loading, setLoading] = useState(false);
 
-    // --- CORRECTION 1 : On récupère aussi la liste 'notifications' et la fonction 'close' ---
     const { showNotification, notifications, closeNotification } =
         useNotification();
 

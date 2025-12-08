@@ -22,7 +22,6 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        // 1. Validation des entrées avec Zod
         const parsed = z.object({
           username: z.string().min(3),
           password: z.string().min(6),
@@ -33,7 +32,6 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        // 2. Recherche de l'utilisateur
         const user = await prisma.user.findUnique({
           where: { username: parsed.data.username },
         });
@@ -43,7 +41,6 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        // 3. Vérification du mot de passe
         try {
           const isValid = await argon2.verify(user.password, parsed.data.password);
           if (!isValid) {
@@ -57,7 +54,6 @@ export const authOptions: NextAuthOptions = {
 
         console.log("✅ Connexion réussie pour:", user.username);
 
-        // 4. Retourner l'utilisateur AVEC les permissions
         return {
           id: user.id,
           username: user.username,
@@ -71,7 +67,6 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    // 1. Au login : On passe les infos de l'utilisateur vers le Token JWT
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
@@ -84,7 +79,6 @@ export const authOptions: NextAuthOptions = {
       }
       return token;
     },
-    // 2. À chaque requête : On passe les infos du Token vers la Session (utilisée par useSession)
     async session({ session, token }) {
       if (token && session.user) {
         // @ts-ignore

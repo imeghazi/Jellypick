@@ -224,7 +224,8 @@ const AboutContent = () => {
                             Fait avec ❤️ (mais surtout des LLMs)
                         </p>
                         <p className="about-footer-text">
-                            Développé par <strong>Imran M.</strong>
+                            Développé par <strong>Imran M.</strong>, logo par{" "}
+                            <strong>Camille G.</strong>
                         </p>
                     </div>
                 </div>

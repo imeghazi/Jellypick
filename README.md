@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JellyPick 🧊
 
-## Getting Started
+## JellyPick is a lightweight web application powered by **Next.js**, **Prisma**, **NextAuth** and **SQLite**.
 
-First, run the development server:
+## Features
+
+- Next.js 16 application
+- Prisma ORM with SQLite database
+
+## Environment Variables
+
+Create your configuration from example file:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Example environment file:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+DATABASE_URL="file:./db/dev.db"
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=admin123
+PORT=3000
+TMDB_API_KEY="abcde123"
+NEXT_PUBLIC_ADMIN_EMAIL="john.doe@gmail.com"
+NEXTAUTH_SECRET="abcde12345"
+NEXTAUTH_URL="https://jellypick.myserver.com"
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Dev build
 
-## Learn More
+### Run in Local Development
 
-To learn more about Next.js, take a look at the following resources:
+```
+npm install
+cp .env.example .env.local
+npx prisma db push # creates the SQLite database
+npx prisma db seed # generates admin user if not existing
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+App url:
+👉 http://localhost:3000
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Production build
 
-## Deploy on Vercel
+### Run with Docker
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Build and start:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+docker compose up --build
+```
+
+### Without Docker
+
+```
+npm run build
+npm run start
+```

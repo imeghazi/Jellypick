@@ -10,7 +10,6 @@ export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
   },
-  // Page de login personnalisée (optionnel, sinon page par défaut moche)
   pages: {
     signIn: '/', // Redirige vers la home si non connecté
     error: '/',  // Redirige vers la home en cas d'erreur
@@ -46,16 +45,15 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        // Vérification du mot de passe
         try {
-            const isValid = await argon2.verify(user.password, parsed.data.password);
-            if (!isValid) {
-                console.log("❌ Mot de passe invalide");
-                return null;
-            }
-        } catch (e) {
-            console.error("Erreur Argon2:", e);
+          const isValid = await argon2.verify(user.password, parsed.data.password);
+          if (!isValid) {
+            console.log("❌ Mot de passe invalide");
             return null;
+          }
+        } catch (e) {
+          console.error("Erreur Argon2:", e);
+          return null;
         }
 
         console.log("✅ Connexion réussie pour:", user.username);
@@ -65,7 +63,7 @@ export const authOptions: NextAuthOptions = {
           username: user.username,
           name: user.name,
           // @ts-ignore - isAdmin n'est pas dans le type par défaut
-          isAdmin: user.isAdmin, 
+          isAdmin: user.isAdmin,
         };
       },
     }),

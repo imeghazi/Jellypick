@@ -1,0 +1,36 @@
+services:
+    jellypick:
+        container_name: jellypick
+        build: .
+        restart: unless-stopped
+
+        ports:
+            - "3000:3000"
+
+        environment:
+            # --- USER CONFIGURATIN ---
+            - PUID=
+            - PGID=
+
+            # --- NEXT.JS CONFIGURATION ---
+            - PORT=3000
+            - HOSTNAME=0.0.0.0
+
+            # --- DB CONFIGURATION ---
+            - DATABASE_URL=
+
+            # --- SECRETS & API ---
+            - NEXTAUTH_SECRET=
+            - NEXTAUTH_URL=
+
+            - TMDB_API_KEY=
+
+            # --- APPLICATION CONFIGURATION ---
+            - NEXT_PUBLIC_ADMIN_EMAIL=
+
+            # --- SEEDING ADMIN ---
+            - ADMIN_USERNAME=
+            - ADMIN_PASSWORD=
+
+        volumes:
+            - ./docker-data:/data

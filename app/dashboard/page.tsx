@@ -351,7 +351,7 @@ export default function Dashboard() {
 
                     <div className="party-actions">
                       {party.status === "CLOSED" && (
-                        <Button variant="secondary" onClick={() => setDetailsParty({ id: party.id, name: party.name })} icon="🏆">
+                        <Button variant="secondary" onClick={() => setDetailsParty({ id: party.id, name: party.name })}>
                           Détails
                         </Button>
                       )}
@@ -453,7 +453,6 @@ export default function Dashboard() {
                                               ) : (
                                                   <div className="winner-banner-poster bg-slate-200 flex items-center justify-center">🎬</div>
                                               )}
-                                              <div className="absolute -top-3 -right-3 text-4xl drop-shadow-md">🎉</div>
                                           </div>
                                           <div className="winner-banner-content">
                                               <div className="winner-banner-label">Le grand gagnant</div>

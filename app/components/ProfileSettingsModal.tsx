@@ -217,9 +217,9 @@ const AboutContent = () => {
                         </p>
                         <div className="about-stack-list">
                             <span className="about-stack-item">Next.js 16</span>
-                            <span className="about-stack-item">Tailwind v4</span>
+                            <span className="about-stack-item">Tailwind 4</span>
                             <span className="about-stack-item">Prisma 7</span>
-                            <span className="about-stack-item">NextAuth v4</span>
+                            <span className="about-stack-item">NextAuth 4</span>
                         </div>
                     </div>
 

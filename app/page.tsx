@@ -18,12 +18,10 @@ export default function Home() {
 
     return (
         <div className="home-container">
-            {/* Fond lumineux */}
             <div className="home-bg-glow" />
 
             <div className="home-content">
                 <div className="flex flex-col items-center">
-                    {/* LOGO AJOUTÉ ICI */}
                     <img 
                         src="/favicon.ico" 
                         alt="Logo Jellypick" 

@@ -904,7 +904,9 @@
         @apply p-8 text-center flex justify-center;
     }
     .users-table-container {
-        @apply w-full overflow-hidden border-slate-200;
+        @apply w-full border-slate-200;
+        overflow-y: auto;
+        min-height: 0;
     }
     .dark .users-table-container {
         @apply border-slate-700;

@@ -404,7 +404,7 @@ const UsersContent = () => {
     };
 
     return (
-        <div className="h-full flex flex-col">
+        <div className="flex flex-col min-h-0 h-full">
             <div className="users-header">
                 <h3 className="settings-section-title mb-0">
                     Gestion Utilisateurs ({users.length})

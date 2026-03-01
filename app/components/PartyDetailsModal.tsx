@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { Modal } from "./ui/Modal";
-import { Trophy, Calendar, User } from "lucide-react";
+import { Trophy, Calendar, User, Ban} from "lucide-react";
 import { formatDate } from "./../utils/format";
 
 interface UserSummary {
@@ -224,7 +224,49 @@ export default function PartyDetailsModal({
                                     })}
                                 </div>
                             )}
+
+                            {data.vetoedMovies && data.vetoedMovies.length > 0 && (
+                                <>
+                                    <div className="details-separator" />
+                                    <div>
+                                        <div className="details-section-header">
+                                            <Ban className="text-red-500" size={20} />
+                                            <h3 className="details-section-title">Films vétoisés</h3>
+                                        </div>
+                                        <div className="results-list">
+                                            {data.vetoedMovies.map((movie) => (
+                                                <div key={movie.id} className="result-card-std opacity-60">
+                                                    <div className="result-std-poster">
+                                                        {movie.posterPath && (
+                                                            <img
+                                                                src={`https://image.tmdb.org/t/p/w200${movie.posterPath}`}
+                                                                className="w-full h-full object-cover grayscale"
+                                                            />
+                                                        )}
+                                                    </div>
+                                                    <div className="result-std-info">
+                                                        <div className="result-std-title line-through">
+                                                            {movie.title}
+                                                        </div>
+                                                        <div className="result-std-user">
+                                                            Proposé par {getDisplayName(movie.submittedBy)}
+                                                        </div>
+                                                        <div className="text-xs text-red-400 mt-0.5">
+                                                            Véto par{" "}
+                                                            {movie.vetoedBy.map(getDisplayName).join(", ")}
+                                                        </div>
+                                                    </div>
+                                                    <div className="result-std-score text-red-400">
+                                                        <Ban size={14} />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </>
+                            )}
                         </div>
+                        
                     </div>
                 )}
             </div>

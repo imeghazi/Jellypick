@@ -15,7 +15,11 @@ export async function GET(
                 participants: { select: { username: true, name: true } },
                 proposals: {
                     include: {
-                        vetos: true,
+                        vetos: {
+                            include: {
+                                user: { select: { username: true, name: true } } // 👈 ajout
+                            }
+                        },
                         user: { select: { username: true, name: true } },
                     },
                 },
@@ -49,6 +53,22 @@ export async function GET(
             }))
             .sort((a, b) => b.score - a.score);
 
+        const vetoedMovies = party.proposals
+            .filter((m) => m.vetos.length > 0)
+            .map((movie) => ({
+                id: movie.id,
+                title: movie.title,
+                posterPath: movie.posterPath,
+                submittedBy: {
+                    username: movie.user.username,
+                    name: movie.user.name,
+                },
+                vetoedBy: movie.vetos.map((v) => ({
+                    username: v.user.username,
+                    name: v.user.name,
+                })),
+            }));
+
         return NextResponse.json({
             startDate: party.startDate,
             endDate: party.endDate,
@@ -60,6 +80,7 @@ export async function GET(
                 name: p.name
             })),
             ranking,
+            vetoedMovies
         });
     } catch (error) {
         console.error(error);

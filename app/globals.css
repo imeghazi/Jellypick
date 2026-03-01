@@ -284,19 +284,29 @@
 
     /* --- UI: BADGES --- */
     .ui-badge {
-        @apply inline-flex px-2.5 py-1 rounded-md text-xs font-bold border uppercase tracking-wide;
+        @apply inline-flex items-center justify-center px-3 py-1 rounded-md text-xs font-bold border uppercase tracking-wide transition-all select-none;
+        min-height: 24px;
     }
+
     .ui-badge-admin {
-        @apply bg-purple-100 text-purple-700 border-purple-300;
+        @apply bg-red-100 text-red-700 border-red-300;
     }
     .dark .ui-badge-admin {
+        @apply bg-red-900/40 text-red-300 border-red-800;
+    }
+
+    .ui-badge-mod {
+        @apply bg-purple-100 text-purple-700 border-purple-300;
+    }
+    .dark .ui-badge-mod {
         @apply bg-purple-900/40 text-purple-300 border-purple-800;
     }
+
     .ui-badge-user {
-        @apply bg-slate-100 text-slate-700 border-slate-300;
+        @apply bg-slate-100 text-slate-700 border-slate-200;
     }
     .dark .ui-badge-user {
-        @apply bg-slate-800 text-slate-300 border-slate-600;
+        @apply bg-slate-800 text-slate-300 border-slate-700;
     }
 
     /* --- NAVBAR --- */
@@ -894,7 +904,9 @@
         @apply p-8 text-center flex justify-center;
     }
     .users-table-container {
-        @apply w-full overflow-hidden border-slate-200;
+        @apply w-full border-slate-200;
+        overflow-y: auto;
+        min-height: 0;
     }
     .dark .users-table-container {
         @apply border-slate-700;

@@ -1,13 +1,19 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { Modal } from "./ui/Modal";
-import { Trophy, Calendar, User } from "lucide-react";
+import { Trophy, Calendar, User, Ban} from "lucide-react";
+import { formatDate } from "./../utils/format";
+
+interface UserSummary {
+    username: string;
+    name: string | null;
+}
 
 interface RankingItem {
     id: string;
     title: string;
     posterPath: string | null;
-    submittedBy: string;
+    submittedBy: UserSummary;
     score: number;
     isVetoed: boolean;
 }
@@ -15,8 +21,8 @@ interface RankingItem {
 interface PartyDetails {
     startDate: string;
     endDate: string | null;
-    creator: string;
-    participants: string[];
+    creator: UserSummary;
+    participants: UserSummary[];
     ranking: RankingItem[];
 }
 
@@ -51,11 +57,17 @@ export default function PartyDetailsModal({
     const validResults = ranking.filter((r) => !r.isVetoed);
     const maxScore = validResults.length > 0 ? validResults[0].score : 0;
     const winners = validResults.filter(
-        (r) => r.score === maxScore && r.score > 0
+        (r) => r.score === maxScore && r.score > 0,
     );
     const others = validResults.filter(
-        (r) => r.score < maxScore || r.score === 0
+        (r) => r.score < maxScore || r.score === 0,
     );
+
+    // Fonction helper locale pour l'affichage : Nom sinon Pseudo
+    const getDisplayName = (u: UserSummary) => {
+        if (!u) return "Inconnu";
+        return u.name || u.username;
+    };
 
     return (
         <Modal
@@ -80,16 +92,15 @@ export default function PartyDetailsModal({
                                         Créateur
                                     </span>
                                     <span className="details-value">
-                                        <User size={14} /> {data.creator}
+                                        <User size={14} />{" "}
+                                        {getDisplayName(data.creator)}
                                     </span>
                                 </div>
                                 <div className="details-info-block">
                                     <span className="details-label">Date</span>
                                     <span className="details-value">
                                         <Calendar size={14} />{" "}
-                                        {new Date(
-                                            data.startDate
-                                        ).toLocaleDateString()}
+                                        {formatDate(new Date(data.startDate))}
                                     </span>
                                 </div>
                             </div>
@@ -101,10 +112,11 @@ export default function PartyDetailsModal({
                                 <div className="details-participants-list">
                                     {data.participants.map((p) => (
                                         <span
-                                            key={p}
+                                            key={p.username}
                                             className="participant-badge"
+                                            title={`@${p.username}`}
                                         >
-                                            {p}
+                                            {getDisplayName(p)}
                                         </span>
                                     ))}
                                 </div>
@@ -157,7 +169,11 @@ export default function PartyDetailsModal({
                                                 </h3>
                                                 <p className="result-winner-submitter">
                                                     Proposé par{" "}
-                                                    {winner.submittedBy}
+                                                    <strong>
+                                                        {getDisplayName(
+                                                            winner.submittedBy,
+                                                        )}
+                                                    </strong>
                                                 </p>
                                                 <div className="result-winner-score">
                                                     <span className="result-score-val">
@@ -172,7 +188,7 @@ export default function PartyDetailsModal({
                                     {others.map((movie) => {
                                         const realRank =
                                             ranking.findIndex(
-                                                (r) => r.id === movie.id
+                                                (r) => r.id === movie.id,
                                             ) + 1;
                                         return (
                                             <div
@@ -195,7 +211,9 @@ export default function PartyDetailsModal({
                                                         {movie.title}
                                                     </div>
                                                     <div className="result-std-user">
-                                                        {movie.submittedBy}
+                                                        {getDisplayName(
+                                                            movie.submittedBy,
+                                                        )}
                                                     </div>
                                                 </div>
                                                 <div className="result-std-score">
@@ -206,7 +224,49 @@ export default function PartyDetailsModal({
                                     })}
                                 </div>
                             )}
+
+                            {data.vetoedMovies && data.vetoedMovies.length > 0 && (
+                                <>
+                                    <div className="details-separator" />
+                                    <div>
+                                        <div className="details-section-header">
+                                            <Ban className="text-red-500" size={20} />
+                                            <h3 className="details-section-title">Films vétoisés</h3>
+                                        </div>
+                                        <div className="results-list">
+                                            {data.vetoedMovies.map((movie) => (
+                                                <div key={movie.id} className="result-card-std opacity-60">
+                                                    <div className="result-std-poster">
+                                                        {movie.posterPath && (
+                                                            <img
+                                                                src={`https://image.tmdb.org/t/p/w200${movie.posterPath}`}
+                                                                className="w-full h-full object-cover grayscale"
+                                                            />
+                                                        )}
+                                                    </div>
+                                                    <div className="result-std-info">
+                                                        <div className="result-std-title line-through">
+                                                            {movie.title}
+                                                        </div>
+                                                        <div className="result-std-user">
+                                                            Proposé par {getDisplayName(movie.submittedBy)}
+                                                        </div>
+                                                        <div className="text-xs text-red-400 mt-0.5">
+                                                            Véto par{" "}
+                                                            {movie.vetoedBy.map(getDisplayName).join(", ")}
+                                                        </div>
+                                                    </div>
+                                                    <div className="result-std-score text-red-400">
+                                                        <Ban size={14} />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </>
+                            )}
                         </div>
+                        
                     </div>
                 )}
             </div>

@@ -1,49 +1,50 @@
-# 1. Base
-FROM node:20-alpine AS base
+# Stage 1: the interface. The build runs with the same package manager and the
+# same lockfile the project pins, so the bundle is reproducible.
+FROM oven/bun:1 AS web
 
-# 2. Dependencies
-FROM base AS deps
-RUN apk add --no-cache libc6-compat
-WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm ci
+WORKDIR /src/web
 
-# 3. Builder
-FROM base AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+COPY backend/web/package.json backend/web/bun.lock ./
+RUN bun install --frozen-lockfile
 
-ARG NEXT_PUBLIC_ADMIN_EMAIL
-ENV NEXT_PUBLIC_ADMIN_EMAIL=$NEXT_PUBLIC_ADMIN_EMAIL
-ENV NEXT_TELEMETRY_DISABLED 1
-ENV DATABASE_URL="file:./db_build.db"
+COPY backend/web ./
+RUN bun run build
 
-RUN npx prisma generate
+# Stage 2: the API. The compiled interface is copied in before the build so the
+# embed directive finds it and the binary serves both on one origin.
+FROM golang:1.27-alpine AS build
 
-RUN npm run build
+WORKDIR /src
 
-FROM base AS runner
-WORKDIR /app
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
 
-ENV NODE_ENV production
-ENV NEXT_TELEMETRY_DISABLED 1
+COPY backend ./
+COPY --from=web /src/web/dist ./web/dist
 
-RUN apk add --no-cache shadow su-exec openssl
+# The SQLite driver is pure Go, so the binary is static and needs no loader.
+ENV CGO_ENABLED=0
 
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/static ./.next/static
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/prisma.config.ts ./
-COPY --from=builder /app/generated ./generated
-COPY --from=builder /app/node_modules ./node_modules
-COPY entrypoint.sh /entrypoint.sh
-COPY start.sh /start.sh
+# The version is written in one place, backend/web/package.json, and stamped
+# into the binary here. The build stops if it cannot be read, so an image never
+# ships without one.
+RUN VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' web/package.json | head -n 1)" \
+    && test -n "$VERSION" \
+    && echo "building jellypick $VERSION" \
+    && go build -trimpath \
+        -ldflags="-s -w -X github.com/imeghazi/jellypick/backend/internal/buildinfo.Version=$VERSION" \
+        -o /jellypick ./cmd/jellypick
 
-RUN chmod 755 /entrypoint.sh /start.sh
+# Stage 3: the runtime, carrying nothing but the binary. It runs as the
+# unprivileged user the image provides, so the database directory has to be
+# writable by that user before the container starts.
+FROM gcr.io/distroless/static-debian12:nonroot
 
-EXPOSE 3000
+COPY --from=build /jellypick /jellypick
 
-ENTRYPOINT ["/entrypoint.sh"]
-CMD ["/start.sh"]
+ENV PORT=8080
+
+EXPOSE 8080
+USER 65532:65532
+
+ENTRYPOINT ["/jellypick"]

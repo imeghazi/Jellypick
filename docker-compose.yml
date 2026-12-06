@@ -4,33 +4,88 @@ services:
         build: .
         restart: unless-stopped
 
+        # Bound to the loopback interface so only the reverse proxy on this host
+        # reaches it. If the proxy runs in Docker, drop the ports and put both on
+        # the same network instead.
         ports:
-            - "3000:3000"
+            - "127.0.0.1:8080:8080"
 
-        environment:
-            # --- USER CONFIGURATIN ---
-            - PUID=
-            - PGID=
-
-            # --- NEXT.JS CONFIGURATION ---
-            - PORT=3000
-            - HOSTNAME=0.0.0.0
-
-            # --- DB CONFIGURATION ---
-            - DATABASE_URL=
-
-            # --- SECRETS & API ---
-            - NEXTAUTH_SECRET=
-            - NEXTAUTH_URL=
-
-            - TMDB_API_KEY=
-
-            # --- APPLICATION CONFIGURATION ---
-            - NEXT_PUBLIC_ADMIN_EMAIL=
-
-            # --- SEEDING ADMIN ---
-            - ADMIN_USERNAME=
-            - ADMIN_PASSWORD=
-
+        # The image runs as the unprivileged user 65532, so the directory behind
+        # the volume has to be owned by it. Create it once with:
+        #   sudo mkdir -p docker-data && sudo chown -R 65532:65532 docker-data
         volumes:
             - ./docker-data:/data
+
+        environment:
+            # --- SERVER ---
+            # The port the API and the interface share.
+            - PORT=8080
+            # The address the interface is reached at, used to build the invite
+            # links and the OIDC callback. It has to match what the browser types.
+            # An https:// address also turns the Secure cookie flag on.
+            - PUBLIC_BASE_URL=https://jellypick.example.com
+            # Set to true behind a reverse proxy that sets X-Forwarded-For. The
+            # client address is read from the right of the header, so a client
+            # cannot fake it.
+            - TRUST_PROXY=true
+            # Optional: the proxy networks, when more than one proxy sits in front.
+            - TRUSTED_PROXIES=
+
+            # --- DATABASE ---
+            # A SQLite file inside the volume above.
+            - DATABASE_DRIVER=sqlite
+            - DATABASE_URL=file:/data/jellypick.db
+            # Creates the schema at startup. Set to false once the database is
+            # established, so a rollback cannot rewrite it.
+            - AUTO_MIGRATE=true
+
+            # --- SESSIONS ---
+            # How long a signed-in browser stays signed in.
+            - SESSION_TTL=720h
+            - COOKIE_NAME=jellypick_session
+            # Defaults to true when PUBLIC_BASE_URL is https://. Only set it to
+            # override that.
+            # - COOKIE_SECURE=true
+            - COOKIE_DOMAIN=
+
+            # --- ADMINISTRATORS ---
+            # Comma separated lists. An account whose identity carries one of
+            # these subjects, or one of these emails marked verified by the
+            # provider, is granted the administrator tier.
+            - ADMIN_EMAILS=
+            - ADMIN_SUBJECTS=
+
+            # --- SINGLE SIGN-ON ---
+            # The Authelia instance that authenticates the members.
+            - OIDC_ENABLED=false
+            - OIDC_ISSUER_URL=
+            - OIDC_CLIENT_ID=
+            - OIDC_CLIENT_SECRET=
+            - OIDC_SCOPES=openid profile email
+            - OIDC_PROVIDER_NAME=Single sign-on
+
+            # --- LOCAL ADMINISTRATOR ---
+            # An administrator account for the first setup and as a backup when
+            # the provider is down. It only works from LOCAL_AUTH_ALLOWED_CIDRS,
+            # which is required: the server checks it at sign-in and on every
+            # request of a local session. Also block /login/local and
+            # /api/v1/auth/local/ at the reverse proxy outside the local network
+            # (see the README). The password has to be at least 12 characters.
+            - LOCAL_AUTH_ENABLED=false
+            - LOCAL_AUTH_USERNAME=
+            - LOCAL_AUTH_PASSWORD=
+            - LOCAL_AUTH_ALLOWED_CIDRS=192.168.1.0/24
+            - LOCAL_AUTH_RATE_LIMIT=10
+            - LOCAL_AUTH_RATE_WINDOW=15m
+            # A local session lasts this long and does not slide.
+            - LOCAL_AUTH_SESSION_TTL=12h
+
+            # --- MOVIE CATALOGUE ---
+            # Without a key the search answers "not configured" and the rest of
+            # the application keeps working.
+            - TMDB_API_KEY=
+            - TMDB_LOCALE=en-US
+            - TMDB_IMAGE_BASE=https://image.tmdb.org/t/p/w500
+
+            # --- OPERATIONS ---
+            - LOG_LEVEL=info

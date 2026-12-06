@@ -1,2 +1,26 @@
-.next/
-node_modules/
+# The build context only needs the source of both halves of the application.
+# Everything here is either generated, a dependency tree, or local state.
+.git
+.github
+.next
+out
+build
+
+**/node_modules
+backend/web/dist
+
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+docker-data
+
+.env
+.env.*
+
+*.log
+*.pem
+.DS_Store
+
+README.md
+LICENSE

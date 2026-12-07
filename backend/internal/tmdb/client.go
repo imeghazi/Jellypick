@@ -101,6 +101,8 @@ type Details struct {
 	TMDBID int `json:"tmdb_id"`
 	// Title is the display title.
 	Title string `json:"title"`
+	// PosterPath is the relative poster path, as stored on a proposal.
+	PosterPath string `json:"poster_path,omitempty"`
 	// PosterURL is the absolute poster URL.
 	PosterURL string `json:"poster_url,omitempty"`
 	// Overview is the synopsis.
@@ -180,6 +182,7 @@ func (c *Client) Details(ctx context.Context, tmdbID int) (Details, *apierr.Erro
 		TMDBID:      raw.ID,
 		Title:       raw.Title,
 		PosterURL:   c.PosterURL(raw.PosterPath),
+		PosterPath:  raw.PosterPath,
 		Overview:    raw.Overview,
 		ReleaseDate: raw.ReleaseDate,
 		Runtime:     raw.Runtime,

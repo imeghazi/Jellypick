@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -25,10 +26,44 @@ func (a authTestServer) deleteAs(t *testing.T, userID int, path string) *httptes
 	return a.do(a.withCSRF(t, r))
 }
 
-// proposeBody builds the body of a proposal request.
-func proposeBody(tmdbID int, title, posterPath string) string {
-	return `{"tmdb_id":` + strconv.Itoa(tmdbID) + `,"title":` + strconv.Quote(title) +
-		`,"poster_path":` + strconv.Quote(posterPath) + `}`
+// proposeBody builds the body of a proposal request: the identifier alone, as
+// the interface sends it.
+func proposeBody(tmdbID int) string {
+	return `{"tmdb_id":` + strconv.Itoa(tmdbID) + `}`
+}
+
+// catalogue is the fake provider every test server answers proposals from.
+var catalogue = map[int]struct{ title, poster string }{
+	1:   {"First", ""},
+	2:   {"Second", ""},
+	12:  {"Alien", ""},
+	98:  {"Fargo", ""},
+	603: {"The Matrix", "/matrix.jpg"},
+	604: {"The Matrix Reloaded", ""},
+}
+
+// installCatalogue points the server's provider client at a fake that knows the
+// movies of the catalogue above and answers 404 for any other.
+func installCatalogue(t *testing.T, server *Server) {
+	t.Helper()
+
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/movie/"))
+		movie, known := catalogue[id]
+		if err != nil || !known {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = fmt.Fprintf(w, `{"id":%d,"title":%q,"poster_path":%q}`, id, movie.title, movie.poster)
+	}))
+	t.Cleanup(fake.Close)
+
+	server.tmdb = tmdb.NewClientAt(config.TMDBConfig{
+		APIKey:    "test-key",
+		Locale:    "en-US",
+		ImageBase: "https://images.example/w500",
+	}, fake.URL, nil, discardLogger())
 }
 
 // proposalsPath builds the path of the proposal collection of a party.
@@ -42,10 +77,10 @@ func proposalPath(partyID, proposalID int) string {
 }
 
 // propose drives the propose endpoint and fails the test when it is refused.
-func (a authTestServer) propose(t *testing.T, userID, partyID, tmdbID int, title, posterPath string) *httptest.ResponseRecorder {
+func (a authTestServer) propose(t *testing.T, userID, partyID, tmdbID int) *httptest.ResponseRecorder {
 	t.Helper()
 
-	recorder := a.postAs(t, userID, proposalsPath(partyID), proposeBody(tmdbID, title, posterPath))
+	recorder := a.postAs(t, userID, proposalsPath(partyID), proposeBody(tmdbID))
 	if recorder.Code != http.StatusCreated {
 		t.Fatalf("status = %d, want 201 (body %q)", recorder.Code, recorder.Body.String())
 	}
@@ -119,7 +154,7 @@ func TestProposeRequiresASignedInCaller(t *testing.T) {
 	server := newAuthTestServer(t, nil)
 	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
 
-	recorder := server.post(proposalsPath(party.ID), proposeBody(1, "Alien", ""))
+	recorder := server.post(proposalsPath(party.ID), proposeBody(1))
 	if recorder.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401 (body %q)", recorder.Code, recorder.Body.String())
 	}
@@ -132,7 +167,7 @@ func TestProposeRequiresACSRFToken(t *testing.T) {
 
 	r := server.withSession(t, owner.ID,
 		httptest.NewRequest(http.MethodPost, proposalsPath(party.ID),
-			strings.NewReader(proposeBody(1, "Alien", ""))))
+			strings.NewReader(proposeBody(1))))
 	r.Header.Set("Content-Type", "application/json")
 
 	recorder := server.do(r)
@@ -146,7 +181,7 @@ func TestProposeReturnsTheCreatedProposal(t *testing.T) {
 	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
 	owner := ownerOf(t, server, party)
 
-	recorder := server.propose(t, owner.ID, party.ID, 603, "The Matrix", "/matrix.jpg")
+	recorder := server.propose(t, owner.ID, party.ID, 603)
 
 	var body proposalResponse
 	decodeBody(t, recorder, &body)
@@ -158,10 +193,10 @@ func TestProposeReturnsTheCreatedProposal(t *testing.T) {
 		t.Errorf("tmdb_id = %d, want 603", body.TmdbID)
 	}
 	if body.Title != "The Matrix" {
-		t.Errorf("title = %q, want the one sent", body.Title)
+		t.Errorf("title = %q, want the catalogue title", body.Title)
 	}
 	if body.PosterPath != "/matrix.jpg" {
-		t.Errorf("poster_path = %q, want the one sent", body.PosterPath)
+		t.Errorf("poster_path = %q, want the catalogue poster", body.PosterPath)
 	}
 	if body.Author != "Host" {
 		t.Errorf("author = %q, want the display name of the owner", body.Author)
@@ -175,11 +210,11 @@ func TestProposeReturnsTheCreatedProposal(t *testing.T) {
 }
 
 func TestProposeResolvesThePosterURL(t *testing.T) {
-	server, _ := tmdbTestServer(t, "", "", "")
+	server := newAuthTestServer(t, nil)
 	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
 	owner := ownerOf(t, server, party)
 
-	recorder := server.propose(t, owner.ID, party.ID, 603, "The Matrix", "/matrix.jpg")
+	recorder := server.propose(t, owner.ID, party.ID, 603)
 
 	var body proposalResponse
 	decodeBody(t, recorder, &body)
@@ -190,11 +225,11 @@ func TestProposeResolvesThePosterURL(t *testing.T) {
 }
 
 func TestProposeOmitsThePosterURLWhenTheMovieHasNone(t *testing.T) {
-	server, _ := tmdbTestServer(t, "", "", "")
+	server := newAuthTestServer(t, nil)
 	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
 	owner := ownerOf(t, server, party)
 
-	recorder := server.propose(t, owner.ID, party.ID, 603, "The Matrix", "")
+	recorder := server.propose(t, owner.ID, party.ID, 604)
 
 	var body proposalResponse
 	decodeBody(t, recorder, &body)
@@ -220,7 +255,7 @@ func TestProposeRejectsAMovieWithoutAnIdentifier(t *testing.T) {
 	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
 	owner := ownerOf(t, server, party)
 
-	recorder := server.postAs(t, owner.ID, proposalsPath(party.ID), proposeBody(0, "Alien", ""))
+	recorder := server.postAs(t, owner.ID, proposalsPath(party.ID), proposeBody(0))
 	if recorder.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400 (body %q)", recorder.Code, recorder.Body.String())
 	}
@@ -236,9 +271,9 @@ func TestProposeRejectsASecondProposalOfTheSameMovie(t *testing.T) {
 	server := newAuthTestServer(t, nil)
 	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
 	owner := ownerOf(t, server, party)
-	server.propose(t, owner.ID, party.ID, 603, "The Matrix", "")
+	server.propose(t, owner.ID, party.ID, 603)
 
-	recorder := server.postAs(t, owner.ID, proposalsPath(party.ID), proposeBody(603, "The Matrix", ""))
+	recorder := server.postAs(t, owner.ID, proposalsPath(party.ID), proposeBody(603))
 	if recorder.Code != http.StatusConflict {
 		t.Fatalf("status = %d, want 409 (body %q)", recorder.Code, recorder.Body.String())
 	}
@@ -255,7 +290,7 @@ func TestProposeRejectsAPartyThatMovedPastTheProposalStage(t *testing.T) {
 	party, _ := server.partyWithInvite(t, entparty.StatusVOTING, true)
 	owner := ownerOf(t, server, party)
 
-	recorder := server.postAs(t, owner.ID, proposalsPath(party.ID), proposeBody(603, "The Matrix", ""))
+	recorder := server.postAs(t, owner.ID, proposalsPath(party.ID), proposeBody(603))
 	if recorder.Code != http.StatusConflict {
 		t.Fatalf("status = %d, want 409 (body %q)", recorder.Code, recorder.Body.String())
 	}
@@ -272,9 +307,9 @@ func TestProposeStopsAtTheQuota(t *testing.T) {
 	owner := server.createMember(t, "sub-quota-http", "Host", entuser.RoleMEMBER)
 	party := partyWithQuota(t, server, owner.ID, 1)
 
-	server.propose(t, owner.ID, party.ID, 1, "First", "")
+	server.propose(t, owner.ID, party.ID, 1)
 
-	recorder := server.postAs(t, owner.ID, proposalsPath(party.ID), proposeBody(2, "Second", ""))
+	recorder := server.postAs(t, owner.ID, proposalsPath(party.ID), proposeBody(2))
 	if recorder.Code != http.StatusConflict {
 		t.Fatalf("status = %d, want 409 (body %q)", recorder.Code, recorder.Body.String())
 	}
@@ -291,7 +326,7 @@ func TestProposeDoesNotRevealAPartyTheCallerIsNotIn(t *testing.T) {
 	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
 	stranger := server.createMember(t, "sub-stranger-http", "Bob", entuser.RoleMEMBER)
 
-	recorder := server.postAs(t, stranger.ID, proposalsPath(party.ID), proposeBody(603, "The Matrix", ""))
+	recorder := server.postAs(t, stranger.ID, proposalsPath(party.ID), proposeBody(603))
 	if recorder.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404 (body %q)", recorder.Code, recorder.Body.String())
 	}
@@ -308,8 +343,8 @@ func TestListProposalsReturnsTheMovies(t *testing.T) {
 	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
 	owner := ownerOf(t, server, party)
 
-	server.propose(t, owner.ID, party.ID, 603, "The Matrix", "/matrix.jpg")
-	server.propose(t, owner.ID, party.ID, 12, "Alien", "")
+	server.propose(t, owner.ID, party.ID, 603)
+	server.propose(t, owner.ID, party.ID, 12)
 
 	recorder := server.getAs(t, owner.ID, proposalsPath(party.ID))
 	if recorder.Code != http.StatusOK {
@@ -369,7 +404,7 @@ func TestListProposalsLetsAGuestReadTheParty(t *testing.T) {
 	server := newAuthTestServer(t, nil)
 	party, token := server.partyWithInvite(t, entparty.StatusOPEN, true)
 	owner := ownerOf(t, server, party)
-	server.propose(t, owner.ID, party.ID, 603, "The Matrix", "")
+	server.propose(t, owner.ID, party.ID, 603)
 
 	guest := server.guestSession(t, party, token, "Guest")
 	recorder := server.getWith(t, guest, proposalsPath(party.ID))
@@ -390,7 +425,7 @@ func TestProposeLetsAGuestContribute(t *testing.T) {
 
 	guest := server.guestSession(t, party, token, "Guest")
 	r := httptest.NewRequest(http.MethodPost, proposalsPath(party.ID),
-		strings.NewReader(proposeBody(12, "Alien", "")))
+		strings.NewReader(proposeBody(12)))
 	r.Header.Set("Content-Type", "application/json")
 	r.AddCookie(guest)
 
@@ -410,8 +445,8 @@ func TestWithdrawProposalRemovesTheMovieAndRefreshesTheParty(t *testing.T) {
 	server := newAuthTestServer(t, nil)
 	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
 	owner := ownerOf(t, server, party)
-	firstRecorder := server.propose(t, owner.ID, party.ID, 603, "The Matrix", "")
-	server.propose(t, owner.ID, party.ID, 12, "Alien", "")
+	firstRecorder := server.propose(t, owner.ID, party.ID, 603)
+	server.propose(t, owner.ID, party.ID, 12)
 
 	var first proposalResponse
 	decodeBody(t, firstRecorder, &first)
@@ -439,7 +474,7 @@ func TestWithdrawProposalRefusesAnotherParticipantsMovie(t *testing.T) {
 	server := newAuthTestServer(t, nil)
 	owner := server.createMember(t, "sub-nosey-http", "Host", entuser.RoleMEMBER)
 	party := partyWithQuota(t, server, owner.ID, domain.DefaultMaxProposals)
-	created := server.propose(t, owner.ID, party.ID, 603, "The Matrix", "")
+	created := server.propose(t, owner.ID, party.ID, 603)
 
 	var first proposalResponse
 	decodeBody(t, created, &first)
@@ -462,7 +497,7 @@ func TestWithdrawProposalLetsAnAdministratorAct(t *testing.T) {
 	server := newAuthTestServer(t, nil)
 	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
 	owner := ownerOf(t, server, party)
-	created := server.propose(t, owner.ID, party.ID, 603, "The Matrix", "")
+	created := server.propose(t, owner.ID, party.ID, 603)
 
 	var first proposalResponse
 	decodeBody(t, created, &first)
@@ -531,6 +566,7 @@ func TestTMDBSearchRequiresASignedInCaller(t *testing.T) {
 
 func TestTMDBSearchReportsAnUnconfiguredProvider(t *testing.T) {
 	server := newAuthTestServer(t, nil)
+	server.server.tmdb = tmdb.NewClient(config.TMDBConfig{}, nil, discardLogger())
 	member := server.createMember(t, "sub-tmdb-unset", "Alice", entuser.RoleMEMBER)
 
 	recorder := server.getAs(t, member.ID, apiPrefix+"/tmdb/search?q=alien")
@@ -697,5 +733,42 @@ func enrollMember(t *testing.T, server authTestServer, partyID, userID int) {
 		SetRole(entparticipant.RoleMEMBER).
 		Save(context.Background()); err != nil {
 		t.Fatalf("enrolling the member: %v", err)
+	}
+}
+
+func TestProposeTakesTheTitleFromTheCatalogue(t *testing.T) {
+	server := newAuthTestServer(t, nil)
+	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
+	owner := ownerOf(t, server, party)
+
+	// A client that still sends a title of its own is refused outright rather
+	// than having its title stored.
+	recorder := server.postAs(t, owner.ID, proposalsPath(party.ID),
+		`{"tmdb_id":603,"title":"Made up","poster_path":"/../../evil"}`)
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 (body %q)", recorder.Code, recorder.Body.String())
+	}
+
+	recorder = server.propose(t, owner.ID, party.ID, 603)
+	var body proposalResponse
+	decodeBody(t, recorder, &body)
+	if body.Title != "The Matrix" || body.PosterPath != "/matrix.jpg" {
+		t.Fatalf("proposal = (%q, %q), want the catalogue values", body.Title, body.PosterPath)
+	}
+}
+
+func TestProposeReportsAMovieTheCatalogueDoesNotKnow(t *testing.T) {
+	server := newAuthTestServer(t, nil)
+	party, _ := server.partyWithInvite(t, entparty.StatusOPEN, true)
+	owner := ownerOf(t, server, party)
+
+	recorder := server.postAs(t, owner.ID, proposalsPath(party.ID), proposeBody(999999))
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404 (body %q)", recorder.Code, recorder.Body.String())
+	}
+	var body errorEnvelope
+	decodeBody(t, recorder, &body)
+	if body.Error.Code != "movie_not_found" {
+		t.Errorf("code = %q, want movie_not_found", body.Error.Code)
 	}
 }

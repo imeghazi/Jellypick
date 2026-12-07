@@ -53,10 +53,17 @@ func New(client *ent.Client, logger *slog.Logger) *Service {
 type ProposeInput struct {
 	// TMDBID is the provider identifier of the movie.
 	TMDBID int
-	// Title is the movie title as the search displayed it.
+	// Title is the movie title. It is only used when Resolve is nil.
 	Title string
 	// PosterPath is the relative poster path, empty when the movie has none.
+	// It is only used when Resolve is nil.
 	PosterPath string
+	// Resolve looks the movie up in the catalogue. When set, the title and the
+	// poster come from it rather than from the caller, so a participant cannot
+	// store a made-up title or poster path. It is called after the cheap checks
+	// and outside the write transaction, so a slow provider never holds the
+	// database lock.
+	Resolve func(ctx context.Context, tmdbID int) (title, posterPath string, err *apierr.Error)
 }
 
 // Item is one proposal as shown inside a party.
@@ -88,10 +95,33 @@ func (s *Service) Propose(ctx context.Context, principal authn.Principal, partyI
 		return Item{}, apierr.Forbidden("not_a_participant", "only a participant can propose a movie")
 	}
 
-	// The status, the quota and the duplicate check are read in the same write
-	// transaction as the insert. Transactions take the write lock up front, so
-	// two concurrent proposals are serialised and cannot both slip under the
-	// quota, nor land after the party has advanced.
+	if input.TMDBID < 1 {
+		return Item{}, apierr.BadRequest("invalid_tmdb_id",
+			"the movie identifier must be a positive number")
+	}
+
+	// A first pass answers the common refusals (closed party, quota, duplicate)
+	// before the catalogue is asked anything.
+	if refusal := s.checkPropose(ctx, s.client, actor, participant, partyID, input.TMDBID); refusal != nil {
+		return Item{}, refusal
+	}
+
+	if input.Resolve != nil {
+		title, posterPath, resolveErr := input.Resolve(ctx, input.TMDBID)
+		if resolveErr != nil {
+			return Item{}, resolveErr
+		}
+		input.Title, input.PosterPath = title, posterPath
+	}
+	title, posterPath, inputErr := normalizeInput(input)
+	if inputErr != nil {
+		return Item{}, inputErr
+	}
+
+	// The checks run again in the same write transaction as the insert.
+	// Transactions take the write lock up front, so two concurrent proposals are
+	// serialised and cannot both slip under the quota, nor land after the party
+	// has advanced.
 	tx, txErr := s.client.Tx(ctx)
 	if txErr != nil {
 		s.logger.Error("opening the proposal transaction failed", "party_id", partyID, "error", txErr.Error())
@@ -100,43 +130,8 @@ func (s *Service) Propose(ctx context.Context, principal authn.Principal, partyI
 	defer func() { _ = tx.Rollback() }()
 	client := tx.Client()
 
-	target, loadErr := client.Party.Get(ctx, partyID)
-	if loadErr != nil {
-		s.logger.Error("reloading the party failed", "party_id", partyID, "error", loadErr.Error())
-		return Item{}, apierr.Internal("the movie could not be proposed")
-	}
-
-	used, countErr := client.Proposal.Query().
-		Where(
-			entproposal.PartyIDEQ(partyID),
-			entproposal.AuthorIDEQ(participant.ID),
-		).
-		Count(ctx)
-	if countErr != nil {
-		s.logger.Error("counting the proposals failed",
-			"party_id", partyID, "error", countErr.Error())
-		return Item{}, apierr.Internal("the movie could not be proposed")
-	}
-
-	policyCtx := domain.Context{
-		Party: domain.PartyView{
-			Status:       domain.PartyStatus(target.Status),
-			MaxProposals: target.MaxProposals,
-			MaxVetos:     target.MaxVetos,
-		},
-		Quota: domain.QuotaUsage{Proposals: used},
-	}
-	if err := domain.Authorize(actor, domain.ActionPropose, policyCtx); err != nil {
-		return Item{}, err
-	}
-
-	title, posterPath, inputErr := normalizeInput(input)
-	if inputErr != nil {
-		return Item{}, inputErr
-	}
-
-	if duplicateErr := s.rejectDuplicate(ctx, client, partyID, input.TMDBID); duplicateErr != nil {
-		return Item{}, duplicateErr
+	if refusal := s.checkPropose(ctx, client, actor, participant, partyID, input.TMDBID); refusal != nil {
+		return Item{}, refusal
 	}
 
 	create := client.Proposal.Create().
@@ -252,6 +247,44 @@ func (s *Service) List(ctx context.Context, principal authn.Principal, partyID i
 		})
 	}
 	return items, nil
+}
+
+// checkPropose reloads the party and applies the policy, the quota and the
+// duplicate check through the given client, which is either the plain client or
+// a transaction.
+func (s *Service) checkPropose(ctx context.Context, client *ent.Client, actor domain.Actor,
+	participant *ent.PartyParticipant, partyID, tmdbID int) *apierr.Error {
+	target, loadErr := client.Party.Get(ctx, partyID)
+	if loadErr != nil {
+		s.logger.Error("reloading the party failed", "party_id", partyID, "error", loadErr.Error())
+		return apierr.Internal("the movie could not be proposed")
+	}
+
+	used, countErr := client.Proposal.Query().
+		Where(
+			entproposal.PartyIDEQ(partyID),
+			entproposal.AuthorIDEQ(participant.ID),
+		).
+		Count(ctx)
+	if countErr != nil {
+		s.logger.Error("counting the proposals failed",
+			"party_id", partyID, "error", countErr.Error())
+		return apierr.Internal("the movie could not be proposed")
+	}
+
+	policyCtx := domain.Context{
+		Party: domain.PartyView{
+			Status:       domain.PartyStatus(target.Status),
+			MaxProposals: target.MaxProposals,
+			MaxVetos:     target.MaxVetos,
+		},
+		Quota: domain.QuotaUsage{Proposals: used},
+	}
+	if refusal := domain.Authorize(actor, domain.ActionPropose, policyCtx); refusal != nil {
+		return refusal
+	}
+
+	return s.rejectDuplicate(ctx, client, partyID, tmdbID)
 }
 
 // rejectDuplicate reports the API error for a movie somebody already proposed,

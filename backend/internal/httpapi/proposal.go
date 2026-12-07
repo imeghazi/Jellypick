@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"time"
@@ -11,15 +12,11 @@ import (
 
 // proposeRequest is the body accepted when a movie is submitted.
 //
-// The title and the poster path come from the provider search the caller already
-// ran, so a proposal does not depend on the provider being reachable again.
+// Only the identifier is accepted: the title and the poster are read from the
+// catalogue, so a participant cannot store a made-up title or poster path.
 type proposeRequest struct {
 	// TmdbID is the provider identifier of the movie.
 	TmdbID int `json:"tmdb_id"`
-	// Title is the movie title as the search displayed it.
-	Title string `json:"title"`
-	// PosterPath is the relative poster path, empty when the movie has none.
-	PosterPath string `json:"poster_path"`
 }
 
 // proposalResponse is the public view of a proposal.
@@ -81,9 +78,8 @@ func (s *Server) handlePropose(w http.ResponseWriter, r *http.Request) {
 
 	item, apiErr := s.proposals.Propose(r.Context(), principalFrom(r.Context()), partyID,
 		proposal.ProposeInput{
-			TMDBID:     body.TmdbID,
-			Title:      body.Title,
-			PosterPath: body.PosterPath,
+			TMDBID:  body.TmdbID,
+			Resolve: s.resolveMovie,
 		})
 	if apiErr != nil {
 		writeError(w, s.logger, apiErr)
@@ -91,6 +87,15 @@ func (s *Server) handlePropose(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, s.proposalResponseFrom(item))
+}
+
+// resolveMovie reads the title and the poster of a movie from the catalogue.
+func (s *Server) resolveMovie(ctx context.Context, tmdbID int) (string, string, *apierr.Error) {
+	details, err := s.tmdb.Details(ctx, tmdbID)
+	if err != nil {
+		return "", "", err
+	}
+	return details.Title, details.PosterPath, nil
 }
 
 // handleWithdrawProposal removes a movie from a party.

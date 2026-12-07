@@ -72,6 +72,10 @@ func newAuthTestServer(t *testing.T, mutate func(*config.Config)) authTestServer
 		t.Fatalf("building the test server: %v", err)
 	}
 
+	// Proposals read the movie from the catalogue, so every test server
+	// answers from a small fake one.
+	installCatalogue(t, server)
+
 	return authTestServer{
 		server: server,
 		client: client,
